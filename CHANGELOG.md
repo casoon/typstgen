@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Release:** Tagged releases carry prebuilt binaries for macOS, Linux (musl) and Windows with SHA-256 checksums and signed build provenance; `cargo binstall typstgen` uses them. Details: [Installation](https://casoon.github.io/typstgen/docs/getting-started/installation/).
+
 ### Changed
 
 - **Pages:** the project site uses the current shared theme (0.22.1).

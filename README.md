@@ -39,11 +39,13 @@ with its exact position and exit code 1.
 
 ```bash
 cargo install typstgen                              # CLI and MCP server
+cargo binstall typstgen                             # the same, from a prebuilt release binary
 cargo add typstgen --no-default-features            # Rust library only
 claude mcp add typstgen -- typstgen mcp --root .    # register the MCP server in Claude Code
 ```
 
-Rust 1.92 or newer. [Installation](https://casoon.github.io/typstgen/docs/getting-started/installation/)
+Rust 1.92 or newer for `cargo install`; the prebuilt binaries need no Rust toolchain.
+[Installation](https://casoon.github.io/typstgen/docs/getting-started/installation/)
 lists every Cargo feature and the MCP setup.
 
 ## Quick start
