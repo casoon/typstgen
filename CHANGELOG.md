@@ -8,6 +8,7 @@ All notable changes to this project are documented in this file. The format is b
 
 ### Changed
 
+- **MCP:** The server is built on rmcp 3.12 (was 2.2), and `url` is updated, which clears RUSTSEC-2026-0457, -0462 and -0592. The tools are unchanged.
 - **Pages:** the project site uses the current shared theme (0.23.1).
 
 
