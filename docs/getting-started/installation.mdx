@@ -8,6 +8,7 @@ order: 1
   label="Installation"
   tabs={[
     { id: 'cli', label: 'CLI' },
+    { id: 'binary', label: 'Prebuilt binary' },
     { id: 'git', label: 'From git' },
     { id: 'library', label: 'Library' },
     { id: 'mcp', label: 'MCP' },
@@ -18,6 +19,26 @@ order: 1
 ```sh
 cargo install typstgen
 typstgen --version
+```
+
+</div>
+<div slot="binary">
+
+Each [release](https://github.com/casoon/typstgen/releases) carries archives for macOS (Apple
+silicon and Intel), Linux (x86_64 and aarch64, static musl) and Windows (x86_64). With
+[cargo-binstall](https://github.com/cargo-bins/cargo-binstall) the matching archive is picked for you:
+
+```sh
+cargo binstall typstgen
+```
+
+Official binaries come only from the GitHub releases of `casoon/typstgen`, built there by the
+release workflow and never on a developer machine. To verify a download by hand, check the hash
+and the signed build provenance (replace the file name with the archive you downloaded):
+
+```sh
+shasum -a 256 -c typstgen-VERSION-TARGET.tar.gz.sha256
+gh attestation verify typstgen-VERSION-TARGET.tar.gz --repo casoon/typstgen
 ```
 
 </div>
