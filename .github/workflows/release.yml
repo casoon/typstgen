@@ -6,6 +6,9 @@ name: Release
 # .sha256 and a combined SHA256SUMS. `cargo binstall typstgen` reads the same archives
 # (see [package.metadata.binstall] in Cargo.toml).
 #
+# The Wasm build for browsers (typstgen-wasm-<version>.tar.gz: ES module, .wasm, typings) is
+# attested and checksummed the same way.
+#
 # This workflow does not publish to crates.io; that stays a separate, deliberate step.
 #
 # workflow_dispatch and a change to this file in a pull request run the builds without
@@ -124,10 +127,57 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  wasm:
+    name: Wasm build
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binaryen
+          # The CLI must match the wasm-bindgen crate in Cargo.lock.
+          version="$(awk '/^name = "wasm-bindgen"$/ {getline; gsub(/[^0-9.]/, ""); print; exit}' Cargo.lock)"
+          cargo install wasm-bindgen-cli --version "$version" --locked
+      - run: cargo build --release --locked --target wasm32-unknown-unknown --features wasm --no-default-features
+      - name: Archive
+        run: |
+          version="$(cargo metadata --format-version 1 --no-deps \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')"
+          name="typstgen-wasm-${version}"
+          mkdir -p "dist/${name}"
+          wasm-bindgen --target web --out-dir "dist/${name}" target/wasm32-unknown-unknown/release/typstgen.wasm
+          wasm-opt -Oz --all-features "dist/${name}/typstgen_bg.wasm" -o "dist/${name}/typstgen_bg.wasm"
+          cp README.md LICENSE "dist/${name}/"
+          cd dist
+          tar -czf "${name}.tar.gz" "${name}"
+          rm -rf "${name}"
+          sha256sum "${name}.tar.gz" > "${name}.tar.gz.sha256"
+          ls -l
+      - name: Attest build provenance
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/attest-build-provenance@v3
+        with:
+          subject-path: dist/*.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm
+          path: dist/*
+          if-no-files-found: error
+
   release:
     name: GitHub Release
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [verify, binaries]
+    needs: [verify, binaries, wasm]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

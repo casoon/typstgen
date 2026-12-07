@@ -91,7 +91,9 @@ cargo build --target wasm32-unknown-unknown --no-default-features --features was
 
 The `wasm` feature exports one function through `wasm-bindgen`. Generate the JavaScript bindings
 with `wasm-bindgen` or `wasm-pack` as for any wasm-bindgen crate; typstgen does not publish an npm
-package.
+package. Tagged releases attach the finished build as `typstgen-wasm-VERSION.tar.gz` (ES module,
+optimised `.wasm` of about 35 MB, about 16 MB gzipped because Typst's fonts are embedded), with
+`.sha256` and signed build provenance like the binaries.
 
 ```js
 // Bindings generated with: wasm-bindgen --target web --out-dir pkg \
