@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Release:** Tagged releases also carry the browser build as `typstgen-wasm-<version>.tar.gz` (wasm-bindgen ES module, optimised `.wasm`, typings) with SHA-256 checksum and signed build provenance. Details: [Rust and Wasm](https://casoon.github.io/typstgen/docs/reference/library/#wasm).
+
 ## [0.6.3] - 2026-12-05
 
 ### Added
