@@ -8,7 +8,7 @@ use std::fmt::Write;
 use std::str::FromStr;
 
 use super::cii::escape;
-use super::model::{Address, Invoice, Party, Tax};
+use super::model::{Address, DocumentKind, Invoice, Party, Tax};
 use crate::Error;
 
 /// The business process (BT-23) both formats use.
@@ -298,11 +298,19 @@ pub(crate) fn write(format: UblFormat, invoice: &Invoice) -> String {
     let currency = invoice.currency.as_str();
     let mut out = String::new();
     out.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-    out.push_str(
-        "<ubl:Invoice \
-         xmlns:ubl=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" \
+    let credit_note = invoice.kind == DocumentKind::CreditNote;
+    // A credit note is a `CreditNote` document with its own namespace, type code and line names.
+    let (root, line_tag, quantity_tag) = if credit_note {
+        ("CreditNote", "cac:CreditNoteLine", "cbc:CreditedQuantity")
+    } else {
+        ("Invoice", "cac:InvoiceLine", "cbc:InvoicedQuantity")
+    };
+    let _ = writeln!(
+        out,
+        "<ubl:{root} \
+         xmlns:ubl=\"urn:oasis:names:specification:ubl:schema:xsd:{root}-2\" \
          xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" \
-         xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\">\n",
+         xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\">",
     );
     el(
         &mut out,
@@ -313,10 +321,19 @@ pub(crate) fn write(format: UblFormat, invoice: &Invoice) -> String {
     el(&mut out, 2, "cbc:ProfileID", PROFILE_ID);
     el(&mut out, 2, "cbc:ID", &invoice.number);
     date(&mut out, 2, "cbc:IssueDate", &invoice.issue_date);
-    if let Some(due) = &invoice.due_date {
+    if let (Some(due), false) = (&invoice.due_date, credit_note) {
         date(&mut out, 2, "cbc:DueDate", due);
     }
-    el(&mut out, 2, "cbc:InvoiceTypeCode", "380");
+    el(
+        &mut out,
+        2,
+        if credit_note {
+            "cbc:CreditNoteTypeCode"
+        } else {
+            "cbc:InvoiceTypeCode"
+        },
+        invoice.kind.type_code(),
+    );
     match format {
         UblFormat::XRechnung30 => {
             for note in &invoice.notes {
@@ -343,6 +360,14 @@ pub(crate) fn write(format: UblFormat, invoice: &Invoice) -> String {
         open(&mut out, 2, "cac:OrderReference");
         el(&mut out, 4, "cbc:ID", reference);
         close(&mut out, 2, "cac:OrderReference");
+    }
+    // BG-3 / BT-25: the invoice being credited.
+    if let Some(preceding) = &invoice.preceding_invoice {
+        open(&mut out, 2, "cac:BillingReference");
+        open(&mut out, 4, "cac:InvoiceDocumentReference");
+        el(&mut out, 6, "cbc:ID", preceding);
+        close(&mut out, 4, "cac:InvoiceDocumentReference");
+        close(&mut out, 2, "cac:BillingReference");
     }
     party(&mut out, 2, "cac:AccountingSupplierParty", &invoice.seller);
     party(&mut out, 2, "cac:AccountingCustomerParty", &invoice.buyer);
@@ -372,6 +397,10 @@ pub(crate) fn write(format: UblFormat, invoice: &Invoice) -> String {
     if let Some(code) = payment_means_code(invoice) {
         open(&mut out, 2, "cac:PaymentMeans");
         el(&mut out, 4, "cbc:PaymentMeansCode", code);
+        // BT-9: a credit note has no header due date, only this one.
+        if let (Some(due), true) = (&invoice.due_date, credit_note) {
+            date(&mut out, 4, "cbc:PaymentDueDate", due);
+        }
         // BT-83, as in the CII adapter.
         el(&mut out, 4, "cbc:PaymentID", &invoice.number);
         if let Some(payment) = &invoice.payment {
@@ -436,12 +465,12 @@ pub(crate) fn write(format: UblFormat, invoice: &Invoice) -> String {
     close(&mut out, 2, "cac:LegalMonetaryTotal");
 
     for line in &invoice.lines {
-        open(&mut out, 2, "cac:InvoiceLine");
+        open(&mut out, 2, line_tag);
         el(&mut out, 4, "cbc:ID", &line.id);
         el_attr(
             &mut out,
             4,
-            "cbc:InvoicedQuantity",
+            quantity_tag,
             ("unitCode", &line.unit),
             &line.quantity.to_string(),
         );
@@ -468,8 +497,8 @@ pub(crate) fn write(format: UblFormat, invoice: &Invoice) -> String {
             &line.net_price.to_string(),
         );
         close(&mut out, 4, "cac:Price");
-        close(&mut out, 2, "cac:InvoiceLine");
+        close(&mut out, 2, line_tag);
     }
-    out.push_str("</ubl:Invoice>\n");
+    let _ = writeln!(out, "</ubl:{root}>");
     out
 }

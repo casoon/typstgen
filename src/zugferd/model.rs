@@ -83,8 +83,29 @@ pub struct Payment {
     pub account_name: Option<String>,
 }
 
+/// BT-3: the document type. A credit note (UNTDID 1001 code 381) carries
+/// positive amounts like an invoice; the type code says it is credited.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum DocumentKind {
+    Invoice,
+    CreditNote,
+}
+
+impl DocumentKind {
+    /// BT-3, UNTDID 1001.
+    pub fn type_code(self) -> &'static str {
+        match self {
+            DocumentKind::Invoice => "380",
+            DocumentKind::CreditNote => "381",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Invoice {
+    pub kind: DocumentKind,
+    /// BT-25: number of the invoice a credit note refers to.
+    pub preceding_invoice: Option<String>,
     pub number: String,
     /// YYYYMMDD.
     pub issue_date: String,
@@ -423,13 +444,31 @@ impl Invoice {
     ) -> Result<Invoice, Vec<String>> {
         let mut problems = Problems(Vec::new());
 
-        let number = problems
-            .text(invoice, "metadata.invoice_number")
-            .unwrap_or_default();
-        let issue_date = date(lookup(invoice, "metadata.invoice_date")).unwrap_or_else(|| {
-            problems.add("metadata.invoice_date is missing or not a date (YYYY-MM-DD)");
+        // The credit-note JSON names its number `credit_note_number` and its date `date`.
+        let credit_note = lookup(invoice, "metadata.credit_note_number").is_some();
+        let (kind, number_path, date_path) = if credit_note {
+            (
+                DocumentKind::CreditNote,
+                "metadata.credit_note_number",
+                "metadata.date",
+            )
+        } else {
+            (
+                DocumentKind::Invoice,
+                "metadata.invoice_number",
+                "metadata.invoice_date",
+            )
+        };
+        let number = problems.text(invoice, number_path).unwrap_or_default();
+        let issue_date = date(lookup(invoice, date_path)).unwrap_or_else(|| {
+            problems.add(format!("{date_path} is missing or not a date (YYYY-MM-DD)"));
             String::new()
         });
+        let preceding_invoice = if credit_note {
+            optional(invoice, "metadata.invoice_reference")
+        } else {
+            None
+        };
         let payment_due = optional_date(
             lookup(invoice, "payment.due_date"),
             "payment.due_date",
@@ -710,7 +749,11 @@ impl Invoice {
             );
         }
         // BR-CO-25.
-        if grand_total.is_positive() && due_date.is_none() && payment_terms.is_none() {
+        if kind == DocumentKind::Invoice
+            && grand_total.is_positive()
+            && due_date.is_none()
+            && payment_terms.is_none()
+        {
             problems.add("payment.due_date or payment.payment_terms is needed for an amount due");
         }
 
@@ -765,6 +808,8 @@ impl Invoice {
             return Err(problems.0);
         }
         Ok(Invoice {
+            kind,
+            preceding_invoice,
             number,
             issue_date,
             due_date,

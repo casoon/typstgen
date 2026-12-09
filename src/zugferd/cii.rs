@@ -139,7 +139,7 @@ pub fn write(invoice: &Invoice) -> String {
 
     open(&mut out, 2, "rsm:ExchangedDocument");
     el(&mut out, 4, "ram:ID", &invoice.number);
-    el(&mut out, 4, "ram:TypeCode", "380");
+    el(&mut out, 4, "ram:TypeCode", invoice.kind.type_code());
     date(&mut out, 4, "ram:IssueDateTime", &invoice.issue_date);
     for note in &invoice.notes {
         open(&mut out, 4, "ram:IncludedNote");
@@ -336,6 +336,12 @@ pub fn write(invoice: &Invoice) -> String {
         6,
         "ram:SpecifiedTradeSettlementHeaderMonetarySummation",
     );
+    // BG-3 / BT-25: the invoice being credited.
+    if let Some(preceding) = &invoice.preceding_invoice {
+        open(&mut out, 6, "ram:InvoiceReferencedDocument");
+        el(&mut out, 8, "ram:IssuerAssignedID", preceding);
+        close(&mut out, 6, "ram:InvoiceReferencedDocument");
+    }
     close(&mut out, 4, "ram:ApplicableHeaderTradeSettlement");
 
     close(&mut out, 2, "rsm:SupplyChainTradeTransaction");
