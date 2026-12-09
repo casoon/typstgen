@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-09
+
 ### Added
 
 - **E-invoices:** Credit notes (UNTDID 1001 type code 381) from the business-templates credit-note JSON (`metadata.credit_note_number`, `metadata.date`, optional `metadata.invoice_reference` as BT-25) via `--zugferd` (CII), `e-invoice --format xrechnung-3.0` and `peppol-bis-3.0` (UBL `CreditNote`). Amounts stay as given; invoices are unchanged. Details: [E-invoices](https://casoon.github.io/typstgen/docs/guides/e-invoices/#credit-notes).
