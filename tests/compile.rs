@@ -637,6 +637,77 @@ mod zugferd {
             .map_err(|error| error.to_string())
     }
 
+    /// The invoice fixture as a credit note: its own number and date fields, a reference
+    /// to the credited invoice and no payment terms.
+    fn credit_note() -> String {
+        fixture("invoice.json")
+            .replace(
+                "\"invoice_number\": \"RE-2026-001\",",
+                "\"credit_note_number\": \"GS-2026-001\", \"invoice_reference\": \"RE-2026-001\",",
+            )
+            .replace("\"invoice_date\"", "\"date\"")
+    }
+
+    #[test]
+    fn writes_a_credit_note_as_381_in_cii() {
+        let xml = typstgen::zugferd::xml_from_docgen(&credit_note(), &fixture("company.json"))
+            .expect("valid credit note");
+        for expected in [
+            "<ram:ID>GS-2026-001</ram:ID>",
+            "<ram:TypeCode>381</ram:TypeCode>",
+            "<ram:InvoiceReferencedDocument>",
+            "<ram:IssuerAssignedID>RE-2026-001</ram:IssuerAssignedID>",
+            // Amounts stay positive: the type code carries the credit.
+            "<ram:GrandTotalAmount>2898.69</ram:GrandTotalAmount>",
+        ] {
+            assert!(xml.contains(expected), "missing {expected} in\n{xml}");
+        }
+        assert!(!xml.contains("<ram:TypeCode>380</ram:TypeCode>"), "{xml}");
+    }
+
+    #[test]
+    fn writes_a_credit_note_as_ubl_credit_note() {
+        for format in UblFormat::ALL {
+            let xml = ubl(format, &credit_note(), &fixture("company.json")).expect("valid");
+            for expected in [
+                "<ubl:CreditNote ",
+                "xsd:CreditNote-2\"",
+                "<cbc:CreditNoteTypeCode>381</cbc:CreditNoteTypeCode>",
+                "<cac:BillingReference>",
+                "<cbc:ID>RE-2026-001</cbc:ID>",
+                "<cac:CreditNoteLine>",
+                "<cbc:CreditedQuantity unitCode=\"DAY\">2.5</cbc:CreditedQuantity>",
+                "<cbc:PaymentDueDate>",
+                "</ubl:CreditNote>",
+            ] {
+                assert!(
+                    xml.contains(expected),
+                    "{format:?}: missing {expected} in\n{xml}"
+                );
+            }
+            for absent in [
+                "InvoiceTypeCode",
+                "InvoiceLine",
+                "InvoicedQuantity",
+                "<cbc:DueDate>",
+            ] {
+                assert!(!xml.contains(absent), "{format:?}: unexpected {absent}");
+            }
+        }
+    }
+
+    #[test]
+    fn invoices_keep_type_code_380() {
+        let xml = ubl(
+            UblFormat::PeppolBis30,
+            &fixture("invoice.json"),
+            &fixture("company.json"),
+        )
+        .expect("valid");
+        assert!(xml.contains("<cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>"));
+        assert!(!xml.contains("BillingReference"));
+    }
+
     /// The text of every `<tag …>text</tag>` in `xml`, in document order.
     fn values(xml: &str, tag: &str) -> Vec<String> {
         xml.match_indices(&format!("<{tag}"))

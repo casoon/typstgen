@@ -150,6 +150,16 @@ point, and public-sector portals have their own upload.
 The MCP tool `e_invoice` takes `invoice`, `company`, `format` and an optional `output` and returns
 the same check states as JSON.
 
+## Credit notes
+
+JSON with `metadata.credit_note_number` (the credit-note schema of business-templates) is written
+as a credit note: CII `TypeCode` 381, or a UBL `CreditNote` with `CreditNoteTypeCode` 381 and
+`CreditNoteLine`. The date is `metadata.date`; `metadata.invoice_reference` becomes the preceding
+invoice reference (BG-3 / BT-25). Amounts are written exactly as given; the document type, not a
+sign, makes it a credit. A credit note needs no `payment.due_date` or `payment.payment_terms`; a
+given due date is written as BT-9 (in UBL inside `PaymentMeans`, as `CreditNote` has no header due
+date). `prepare-invoice` and the document-profile commands still handle invoices only.
+
 ## Not covered
 
 - XRechnung and Peppol BIS Billing in the CII syntax, and other national formats.
