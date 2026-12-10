@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       # The showcase PDFs are committed fixtures (examples/regenerate.sh builds them with the
       # typstgen CLI), so the site build needs no Rust toolchain.
