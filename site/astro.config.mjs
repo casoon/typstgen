@@ -9,6 +9,7 @@ export default defineConfig({
   integrations: [
     casoonPages({
       name: 'typstgen',
+      casoon: { path: '/tool-engineering/', label: 'Tool Engineering' },
       description:
         'Compiles existing .typ files to PDF with an embedded Typst engine: no typst binary, template paths from config. CLI, MCP server, Rust library and Wasm.',
       tagline: 'Typst to PDF with an embedded engine',
