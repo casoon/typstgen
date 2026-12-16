@@ -36,6 +36,8 @@ import Diagram from '../components/Diagram.astro';
     <div class="get">
       <Install
         commands={[
+          { label: 'macOS / Linux', command: "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/casoon/typstgen/releases/latest/download/typstgen-installer.sh | sh" },
+          { label: 'Windows', command: 'powershell -ExecutionPolicy Bypass -c "irm https://github.com/casoon/typstgen/releases/latest/download/typstgen-installer.ps1 | iex"' },
           { label: 'cargo', command: 'cargo install typstgen' },
           { label: 'library', command: 'cargo add typstgen --no-default-features' },
           { label: 'MCP', command: 'claude mcp add typstgen -- typstgen mcp --root .' },
@@ -167,7 +169,7 @@ import Diagram from '../components/Diagram.astro';
   <Quickstart
     lead="From a .typ file to a PDF in three steps. Every PDF on this page was compiled by typstgen from the files in examples/."
     steps={[
-      'Install the CLI with <code>cargo install typstgen</code>.',
+      'Install the CLI with the installer for macOS, Linux or Windows, or with <code>cargo install typstgen</code>.',
       'List your template directories in <code>typstgen.toml</code>, for example <code>template_paths = ["templates"]</code>.',
       'Run <code>typstgen compile letter.typ</code>. The PDF lands next to it.',
     ]}

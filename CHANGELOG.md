@@ -6,7 +6,14 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added
+
+- **Install:** Installers for macOS and Linux (shell) and Windows (PowerShell) in every release; they verify the SHA-256 checksum and install into `~/.local/bin`. Details: [Installation](https://casoon.github.io/typstgen/docs/getting-started/installation/).
+- **Release:** Builds for Windows on arm64, a CycloneDX SBOM (`typstgen.cdx.xml`) and binaries built with `cargo auditable`.
+
 ### Changed
+
+- **Release:** Archives are built by dist and named `typstgen-<target>.tar.gz` (`.zip` on Windows), without the version; the combined checksum file is `sha256.sum` instead of `SHA256SUMS`. Signed build provenance covers the installers and the Wasm build as well. `cargo binstall typstgen` reads the new names.
 
 - **Pages:** the project site uses the current shared theme (0.27.0).
 - **Pages:** the footer links the matching CASOON service page.
