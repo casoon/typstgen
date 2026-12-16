@@ -1,0 +1,52 @@
+name: Build Wasm
+
+# Builds the browser version (wasm-bindgen ES module, optimised .wasm) for a tagged release.
+# release.yml, which dist generates, calls this job in its global-artifacts phase; the
+# artifact name starts with `artifacts-`, so the host job attaches the archive to the GitHub
+# release and attests it together with the binaries and installers.
+on:
+  workflow_call:
+    inputs:
+      plan:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  wasm:
+    name: Wasm build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y binaryen
+          version="$(awk '/^name = "wasm-bindgen"$/ {getline; gsub(/[^0-9.]/, ""); print; exit}' Cargo.lock)"
+          cargo install wasm-bindgen-cli --version "$version" --locked
+      - run: cargo build --release --locked --target wasm32-unknown-unknown --features wasm --no-default-features
+      - name: Archive
+        run: |
+          version="$(cargo metadata --format-version 1 --no-deps \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')"
+          name="typstgen-wasm-${version}"
+          mkdir -p "dist/${name}"
+          wasm-bindgen --target web --out-dir "dist/${name}" target/wasm32-unknown-unknown/release/typstgen.wasm
+          wasm-opt -Oz --all-features "dist/${name}/typstgen_bg.wasm" -o "dist/${name}/typstgen_bg.wasm"
+          cp README.md LICENSE "dist/${name}/"
+          cd dist
+          tar -czf "${name}.tar.gz" "${name}"
+          rm -rf "${name}"
+          sha256sum "${name}.tar.gz" > "${name}.tar.gz.sha256"
+          ls -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-build-wasm
+          path: dist/*
+          if-no-files-found: error

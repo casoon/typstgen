@@ -1,44 +1,60 @@
 ---
 title: Installation
-description: typstgen ships as one crate on crates.io. Install the CLI with cargo, or add the crate as a library.
+description: Install the typstgen CLI as a prebuilt binary for macOS, Linux or Windows, with cargo, or add the crate as a library.
 order: 1
 ---
 
 <Tabs
   label="Installation"
   tabs={[
-    { id: 'cli', label: 'CLI' },
-    { id: 'binary', label: 'Prebuilt binary' },
+    { id: 'binary', label: 'macOS / Linux' },
+    { id: 'windows', label: 'Windows' },
+    { id: 'cli', label: 'cargo' },
     { id: 'git', label: 'From git' },
     { id: 'library', label: 'Library' },
     { id: 'mcp', label: 'MCP' },
   ]}
 >
+<div slot="binary">
+
+Installs the latest release for macOS (Apple silicon and Intel) or Linux (x86_64 and arm64,
+static musl build):
+
+```sh
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/casoon/typstgen/releases/latest/download/typstgen-installer.sh | sh
+typstgen --version
+```
+
+The installer verifies the SHA-256 checksum and puts `typstgen` into `~/.local/bin` (or
+`$XDG_BIN_HOME`), adding that directory to `PATH` if it is missing. Set
+`TYPSTGEN_UNMANAGED_INSTALL=<dir>` to install into another directory without touching `PATH`.
+To pin a release, replace `latest/download` with `download/vX.Y.Z`.
+
+</div>
+<div slot="windows">
+
+Installs the latest release for Windows (x64 and arm64), in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/casoon/typstgen/releases/latest/download/typstgen-installer.ps1 | iex"
+typstgen --version
+```
+
+</div>
 <div slot="cli">
+
+Builds from source; needs Rust 1.92 or later:
 
 ```sh
 cargo install typstgen
 typstgen --version
 ```
 
-</div>
-<div slot="binary">
-
-Each [release](https://github.com/casoon/typstgen/releases) carries archives for macOS (Apple
-silicon and Intel), Linux (x86_64 and aarch64, static musl) and Windows (x86_64). With
-[cargo-binstall](https://github.com/cargo-bins/cargo-binstall) the matching archive is picked for you:
+With [cargo-binstall](https://github.com/cargo-bins/cargo-binstall), the matching release archive
+is downloaded instead:
 
 ```sh
 cargo binstall typstgen
-```
-
-Official binaries come only from the GitHub releases of `casoon/typstgen`, built there by the
-release workflow and never on a developer machine. To verify a download by hand, check the hash
-and the signed build provenance (replace the file name with the archive you downloaded):
-
-```sh
-shasum -a 256 -c typstgen-VERSION-TARGET.tar.gz.sha256
-gh attestation verify typstgen-VERSION-TARGET.tar.gz --repo casoon/typstgen
 ```
 
 </div>
@@ -65,10 +81,10 @@ cargo add typstgen --no-default-features --features download,png
 </div>
 <div slot="mcp">
 
-The CLI includes the MCP server. Register it with your AI client, for example Claude Code:
+The CLI includes the MCP server. Install the CLI as above, then register it with your AI client,
+for example Claude Code:
 
 ```sh
-cargo install typstgen
 claude mcp add typstgen -- typstgen mcp --root .
 ```
 
@@ -77,11 +93,25 @@ Its tools and other clients are covered in [AI agents](../../guides/ai-agents/).
 </div>
 </Tabs>
 
+## Verify the download
+
+Official binaries come only from the GitHub releases of `casoon/typstgen`, built there by the
+release workflow and never on a developer machine. Each release lists the SHA-256 of every file in
+`sha256.sum` and carries signed build provenance. To check an archive by hand (replace the target
+with the one you downloaded):
+
+```sh
+shasum -a 256 -c typstgen-aarch64-apple-darwin.tar.gz.sha256
+gh attestation verify typstgen-aarch64-apple-darwin.tar.gz --repo casoon/typstgen
+```
+
+Each archive contains a folder `typstgen-TARGET/` with the binary, `README.md` and `LICENSE`.
+
 ## Requirements
 
 | | Minimum | Notes |
 | --- | --- | --- |
-| Rust | `1.92` | `rust-version` in `Cargo.toml`, edition 2021 |
+| Rust | `1.92` | Only for `cargo install` and the library; `rust-version` in `Cargo.toml`, edition 2021 |
 | Typst | – | Embedded: compiled with `typst` and `typst-pdf` 0.15 |
 
 No `typst` binary and no system fonts are needed. Typst's fallback fonts are compiled into every

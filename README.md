@@ -37,14 +37,41 @@ with its exact position and exit code 1.
 
 ## Install
 
+Install a prebuilt binary on macOS or Linux (arm64 and x86_64):
+
 ```bash
-cargo install typstgen                              # CLI and MCP server
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/casoon/typstgen/releases/latest/download/typstgen-installer.sh | sh
+```
+
+On Windows (x64 and arm64), in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/casoon/typstgen/releases/latest/download/typstgen-installer.ps1 | iex"
+```
+
+Both installers verify the SHA-256 checksum and put `typstgen` into `~/.local/bin`, adding that
+directory to `PATH` if it is missing. Set `TYPSTGEN_UNMANAGED_INSTALL=<dir>` to install into
+another directory without touching `PATH`. To pin a release, replace `latest/download` with
+`download/vX.Y.Z`.
+
+With Rust (1.92 or newer), or as a library:
+
+```bash
+cargo install typstgen                              # CLI and MCP server, built from source
 cargo binstall typstgen                             # the same, from a prebuilt release binary
 cargo add typstgen --no-default-features            # Rust library only
 claude mcp add typstgen -- typstgen mcp --root .    # register the MCP server in Claude Code
 ```
 
-Rust 1.92 or newer for `cargo install`; the prebuilt binaries need no Rust toolchain.
+Official binaries come only from the GitHub releases of `casoon/typstgen`, built there by the
+release workflow. Each release lists the SHA-256 of every file in `sha256.sum` and carries signed
+build provenance; to check a download by hand:
+
+```bash
+shasum -a 256 -c typstgen-aarch64-apple-darwin.tar.gz.sha256
+gh attestation verify typstgen-aarch64-apple-darwin.tar.gz --repo casoon/typstgen
+```
+
 [Installation](https://casoon.github.io/typstgen/docs/getting-started/installation/)
 lists every Cargo feature and the MCP setup.
 
